@@ -21,10 +21,12 @@ const lessonExamples = {
   ありがとう: { before: [['いつも', '항상']], meaning: '항상 고마워' },
 };
 
-function createVocabularyLesson(root, { allCards, markLearned, playTap, onComplete, hasNewCards }) {
+function createVocabularyLesson(root, { allCards, markLearned, playAnswerCue, onComplete, hasNewCards }) {
   const part = (name) => root.querySelector(`#lesson-${name}`);
   const task = part('task');
   const prompt = part('prompt');
+  const promptLine = part('prompt-line');
+  const correction = part('correction');
   const details = part('details');
   const phrase = part('phrase');
   const phraseJapanese = part('phrase-japanese');
@@ -36,9 +38,8 @@ function createVocabularyLesson(root, { allCards, markLearned, playTap, onComple
   const audio = part('audio');
   const audioStatus = part('audio-status');
   const choices = part('choices');
-  const feedback = part('feedback');
-  const feedbackLabel = part('feedback-label');
-  const feedbackAnswer = part('feedback-answer');
+  const announcement = part('announcement');
+  const footer = part('footer');
   const previous = part('previous');
   const next = part('next');
   const credit = part('credit');
@@ -51,11 +52,12 @@ function createVocabularyLesson(root, { allCards, markLearned, playTap, onComple
   let queue = [];
   let passed = new Map();
   let correct = '';
-  let selected = '';
   let graded = false;
   let total = 0;
   let completed = 0;
   let activeAudioButton = listen;
+  let audioRequest = 0;
+  let advanceTimer;
 
   const japaneseWord = (card) => card.example?.word ?? card.character;
   const reading = (card) => card.example?.reading ?? card.reading ?? card.character;
@@ -145,13 +147,9 @@ function createVocabularyLesson(root, { allCards, markLearned, playTap, onComple
       option.className = 'button lesson-choice';
       option.lang = language;
       option.textContent = value;
-      option.setAttribute('aria-pressed', 'false');
       option.setAttribute('aria-keyshortcuts', String(index + 1));
       option.addEventListener('click', () => {
-        if (graded) return;
-        selected = value;
-        for (const peer of choices.children) peer.setAttribute('aria-pressed', String(peer === option));
-        next.disabled = false;
+        if (!graded && queue[0]) grade(queue[0], option);
       });
       choices.append(option);
     }
@@ -161,19 +159,19 @@ function createVocabularyLesson(root, { allCards, markLearned, playTap, onComple
   function renderQuestion(exercise, fallback = false) {
     const { card, kind } = exercise;
     const alternatives = [...words, ...allCards];
-    prompt.hidden = false;
+    promptLine.hidden = false;
     prompt.lang = 'ja';
-    next.textContent = '확인';
-    next.disabled = true;
+    footer.hidden = true;
 
     if (kind === 'meaning') {
       task.textContent = '뜻 고르기';
       prompt.textContent = japaneseWord(card);
       correct = meaning(card);
+      showAudio(card);
       renderChoices(alternatives.map(meaning), 'ko');
     } else if (kind === 'listen' && !fallback) {
       task.textContent = '듣고 고르기';
-      prompt.hidden = true;
+      promptLine.hidden = true;
       showAudio(card);
       correct = japaneseWord(card);
       renderChoices(alternatives.map(japaneseWord), 'ja');
@@ -184,7 +182,7 @@ function createVocabularyLesson(root, { allCards, markLearned, playTap, onComple
       renderChoices(alternatives.map((word) => word.hangul), 'ko');
     } else {
       task.textContent = '문장 완성';
-      prompt.hidden = true;
+      promptLine.hidden = true;
       showSentence(card, false);
       correct = japaneseWord(card);
       renderChoices(alternatives.map(japaneseWord), 'ja');
@@ -192,23 +190,25 @@ function createVocabularyLesson(root, { allCards, markLearned, playTap, onComple
   }
 
   function render(focus = true) {
+    clearTimeout(advanceTimer);
+    audioRequest += 1;
     audio.pause();
-    selected = '';
     graded = false;
-    feedback.hidden = true;
+    announcement.textContent = '';
+    correction.hidden = true;
     choices.hidden = true;
-    prompt.hidden = true;
+    promptLine.hidden = true;
     details.hidden = true;
     phrase.hidden = true;
     audioActions.hidden = true;
     credit.hidden = true;
     audioStatus.textContent = '';
     previous.hidden = true;
-    next.disabled = false;
+    footer.hidden = false;
     const exercise = queue[0];
     if (!exercise) {
       task.textContent = '레슨 완료';
-      prompt.hidden = false;
+      promptLine.hidden = false;
       prompt.lang = 'ko';
       prompt.textContent = `연습한 단어 ${words.length}개`;
       next.textContent = hasNewCards() ? '다음 레슨' : '홈';
@@ -216,11 +216,13 @@ function createVocabularyLesson(root, { allCards, markLearned, playTap, onComple
       const { card } = exercise;
       const index = words.indexOf(card);
       task.textContent = '듣고 따라 읽기';
-      prompt.hidden = false;
+      promptLine.hidden = false;
       prompt.lang = 'ja';
       prompt.textContent = japaneseWord(card);
       details.hidden = false;
-      part('reading').textContent = reading(card);
+      const kana = reading(card);
+      part('reading').textContent = kana;
+      part('reading').hidden = part('reading-divider').hidden = kana === japaneseWord(card);
       part('hangul').textContent = card.hangul;
       part('meaning').textContent = meaning(card);
       showAudio(card, true);
@@ -242,57 +244,88 @@ function createVocabularyLesson(root, { allCards, markLearned, playTap, onComple
       task.focus({ preventScroll: true });
       task.scrollIntoView({ block: 'nearest' });
     }
+    if (!audioActions.hidden) playPronunciation(1, listen, true);
   }
 
-  function grade(exercise) {
+  function fillSentenceAnswer(card) {
+    const blank = '＿＿';
+    const [before, after] = sentence(lessonExamples[card.character], blank).split(blank);
+    const word = document.createElement('span');
+    word.className = 'lesson-sentence-answer';
+    word.textContent = japaneseWord(card);
+    phraseJapanese.replaceChildren(before, word, after);
+  }
+
+  function showCorrection(exercise, language) {
+    const { card, kind } = exercise;
+    if (kind === 'sentence') {
+      phrase.scrollIntoView({ block: 'nearest' });
+      return;
+    }
+
+    const showWord = kind === 'listen' && promptLine.hidden;
+    if (showWord) {
+      prompt.textContent = japaneseWord(card);
+      promptLine.hidden = false;
+    }
+    const kana = reading(card);
+    correction.textContent = showWord ? (kana === japaneseWord(card) ? card.hangul : kana) : correct;
+    correction.lang = showWord ? (kana === japaneseWord(card) ? 'ko' : 'ja') : language;
+    correction.hidden = false;
+    promptLine.scrollIntoView({ block: 'nearest' });
+  }
+
+  function grade(exercise, option) {
     graded = true;
-    const right = selected === correct;
-    feedback.dataset.result = right ? 'correct' : 'wrong';
-    feedbackLabel.textContent = right ? '정답' : '오답. 정답은';
-    feedbackAnswer.textContent = right ? '' : correct;
-    feedbackAnswer.lang = choices.firstElementChild.lang;
-    feedback.hidden = false;
-    for (const option of choices.children) {
-      option.setAttribute('aria-disabled', 'true');
-      if (option.textContent === correct) option.dataset.result = 'correct';
-      else if (option.textContent === selected) option.dataset.result = 'wrong';
-    }
-    if (exercise.kind === 'sentence') {
-      const example = lessonExamples[exercise.card.character];
-      phraseJapanese.textContent = sentence(example, japaneseWord(exercise.card));
-    }
+    const right = option.textContent === correct;
+    audioRequest += 1;
+    audio.pause();
+    for (const choice of choices.children) choice.setAttribute('aria-disabled', 'true');
+    option.dataset.result = right ? 'correct' : 'wrong';
+    announcement.textContent = right ? '정답' : `오답. 정답은 ${correct}`;
+    if (exercise.kind === 'sentence') fillSentenceAnswer(exercise.card);
+    playAnswerCue(right);
+
     if (right) {
       const tasks = passed.get(exercise.card);
       tasks.add(exercise.kind);
       completed += 1;
       if (tasks.size === 3) markLearned(exercise.card);
       setProgress();
+      advanceTimer = setTimeout(() => moveForward(false), 580);
+    } else {
+      showCorrection(exercise, option.lang);
+      footer.hidden = false;
+      next.textContent = '계속';
+      next.focus({ preventScroll: true });
     }
-    next.textContent = '계속';
-    next.focus({ preventScroll: true });
+  }
+
+  function moveForward(retry) {
+    const exercise = queue.shift();
+    if (retry) {
+      const later = queue.filter((item) => !isIntroduction(item)).slice(0, 2).at(-1);
+      queue.splice(later ? queue.indexOf(later) + 1 : queue.length, 0, exercise);
+    }
+    render();
   }
 
   function advance() {
     const exercise = queue[0];
     if (!exercise) {
       onComplete();
-    } else if (!isIntroduction(exercise) && !graded) {
-      if (selected) grade(exercise);
-    } else {
-      queue.shift();
-      if (graded && selected !== correct) {
-        const later = queue.filter((item) => !isIntroduction(item)).slice(0, 2).at(-1);
-        queue.splice(later ? queue.indexOf(later) + 1 : queue.length, 0, exercise);
-      }
-      playTap();
-      render();
+    } else if (isIntroduction(exercise)) {
+      moveForward(false);
+    } else if (graded && !footer.hidden) {
+      moveForward(true);
     }
   }
 
-  function playPronunciation(rate, button) {
+  function playPronunciation(rate, button, automatic = false) {
     const exercise = queue[0];
     if (!exercise) return;
-    if (!audio.paused && activeAudioButton === button) {
+    const request = ++audioRequest;
+    if (!automatic && !audio.paused && activeAudioButton === button) {
       audio.pause();
       return;
     }
@@ -302,10 +335,10 @@ function createVocabularyLesson(root, { allCards, markLearned, playTap, onComple
     audio.currentTime = 0;
     showAudioState(!audio.paused);
     audio.play().catch((error) => {
-      if (error.name === 'AbortError' || exercise !== queue[0]) return;
+      if (request !== audioRequest || error.name === 'AbortError' || exercise !== queue[0]) return;
       showAudioState(false);
+      if (automatic && error.name === 'NotAllowedError') return;
       if (exercise.kind === 'listen' && !graded) {
-        selected = '';
         audioActions.hidden = true;
         credit.hidden = true;
         audioStatus.textContent = '발음 재생 실패';
@@ -346,6 +379,8 @@ function createVocabularyLesson(root, { allCards, markLearned, playTap, onComple
       render(focus);
     },
     stop() {
+      clearTimeout(advanceTimer);
+      audioRequest += 1;
       audio.pause();
       queue = [];
     },
@@ -356,7 +391,7 @@ function createVocabularyLesson(root, { allCards, markLearned, playTap, onComple
           event.preventDefault();
           option.click();
         }
-      } else if (!next.disabled && !target?.closest('button, a') && (event.code === 'Space' || event.key === 'Enter')) {
+      } else if (!footer.hidden && !target?.closest('button, a') && (event.code === 'Space' || event.key === 'Enter')) {
         event.preventDefault();
         next.click();
       }

@@ -20,6 +20,7 @@
       --line: #C4C9DC;
       --hover: #D5D9E8;
       --accent: #5C54D6;
+      --correct: #278057;
       --radius: 4px;
       --inset: clamp(1rem, 1.8vw, 1.75rem);
       --korean: 'Pretendard Variable', Pretendard, 'Malgun Gothic', sans-serif;
@@ -121,28 +122,29 @@
     .lesson-content { display: grid; align-content: start; gap: 1rem; min-height: 17rem; padding: clamp(1rem, 3vw, 2rem); }
     .lesson-task { font-size: clamp(1.25rem, 2.5vw, 1.75rem); }
     .lesson-task:focus { outline: none; }
+    .lesson-prompt-line { display: flex; flex-wrap: wrap; align-items: baseline; gap: 0.75rem; }
     .lesson-prompt { font-size: clamp(1.875rem, 5vw, 3rem); font-weight: 700; line-height: 1.2; }
     .lesson-prompt[lang="ko"] { font-size: clamp(1.25rem, 3vw, 2rem); }
+    .lesson-correction { color: var(--accent); font-size: clamp(1.125rem, 2.8vw, 1.625rem); font-weight: 650; }
     .lesson-details { display: flex; flex-wrap: wrap; gap: 0.5rem 1.125rem; font-size: 1rem; }
     .lesson-details div { display: flex; align-items: baseline; gap: 0.375rem; }
     .lesson-details dt, .lesson-translation, .lesson-audio-status { color: var(--muted); }
     .lesson-details dd { font-weight: 600; }
-    .lesson-reading { font-size: clamp(1.125rem, 2.5vw, 1.5rem); }
+    .lesson-word-details { display: flex; flex-wrap: wrap; align-items: baseline; gap: 0.5rem; font-size: clamp(1.125rem, 2.5vw, 1.5rem); font-weight: 600; line-height: 1.45; }
+    .lesson-word-divider { color: var(--muted); }
     .lesson-phrase { display: grid; gap: 0.375rem; }
     .lesson-phrase-parts { padding-bottom: 0.75rem; border-bottom: 1px solid var(--line); margin-bottom: 0.375rem; }
     .lesson-sentence { font-size: clamp(1.375rem, 4vw, 2.125rem); font-weight: 650; }
     .lesson-audio-actions { display: flex; flex-wrap: wrap; gap: 0.5rem; }
-    .lesson-audio-status:empty, .lesson-feedback-answer:empty { display: none; }
+    .lesson-audio-status:empty { display: none; }
     .lesson-choices { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 0.625rem; }
-    .button.lesson-choice { text-align: left; white-space: normal; overflow-wrap: anywhere; }
-    .lesson-choice[aria-pressed="true"], .lesson-choice[data-result="correct"] { border-color: var(--accent); color: var(--accent); }
+    .button.lesson-choice { display: flex; align-items: center; justify-content: space-between; gap: 0.5rem; text-align: left; white-space: normal; overflow-wrap: anywhere; }
+    .lesson-choice[data-result="correct"]::after { flex: none; width: 0.875rem; height: 0.875rem; border-radius: 50%; background: var(--correct); content: ''; }
     .lesson-choice[data-result="wrong"] { background: var(--hover); color: var(--muted); }
     .lesson-choice[aria-disabled="true"] { cursor: default; }
     .lesson-footer { display: flex; flex-wrap: wrap; align-items: center; justify-content: flex-end; gap: 1rem; padding: var(--inset); border-top: 1px solid var(--line); }
-    .lesson-feedback, .lesson-previous { margin-inline-end: auto; }
-    .lesson-feedback { color: var(--muted); }
-    .lesson-feedback[data-result="correct"] { color: var(--accent); }
-    .lesson-feedback-answer { margin-inline-start: 0.35rem; font-weight: 650; }
+    .lesson-previous { margin-inline-end: auto; }
+    .lesson-sentence-answer { color: var(--accent); }
     .lesson-next { min-width: 7.5rem; }
 
     .section-heading, .stroke-heading {
@@ -399,11 +401,13 @@
       <section class="panel" aria-labelledby="lesson-task">
         <div class="lesson-content">
           <h2 id="lesson-task" class="lesson-task" tabindex="-1"></h2>
-          <p id="lesson-prompt" class="lesson-prompt"></p>
-          <dl id="lesson-details" class="lesson-details" hidden>
-            <div><dt>읽기</dt><dd><span id="lesson-reading" class="lesson-reading" lang="ja"></span> · <span id="lesson-hangul"></span></dd></div>
-            <div><dt>뜻</dt><dd id="lesson-meaning"></dd></div>
-          </dl>
+          <div id="lesson-prompt-line" class="lesson-prompt-line" hidden>
+            <p id="lesson-prompt" class="lesson-prompt"></p>
+            <span id="lesson-correction" class="lesson-correction" hidden></span>
+          </div>
+          <p id="lesson-details" class="lesson-word-details" hidden>
+            <span id="lesson-reading" lang="ja"></span><span id="lesson-reading-divider" class="lesson-word-divider" aria-hidden="true">·</span><span id="lesson-hangul"></span><span class="lesson-word-divider" aria-hidden="true">·</span><span id="lesson-meaning"></span>
+          </p>
           <div id="lesson-phrase" class="lesson-phrase" hidden>
             <dl id="lesson-phrase-parts" class="lesson-details lesson-phrase-parts" aria-label="문장 구성" hidden></dl>
             <p id="lesson-phrase-japanese" class="lesson-sentence" lang="ja"></p>
@@ -416,12 +420,12 @@
           <p id="lesson-audio-status" class="lesson-audio-status" role="status"></p>
           <div id="lesson-choices" class="lesson-choices" role="group" aria-label="보기" hidden></div>
         </div>
-        <div class="lesson-footer">
+        <div id="lesson-footer" class="lesson-footer">
           <button id="lesson-previous" class="button lesson-previous" type="button" hidden>이전 단어</button>
-          <p id="lesson-feedback" class="lesson-feedback" role="status" hidden><span id="lesson-feedback-label"></span><span id="lesson-feedback-answer" class="lesson-feedback-answer"></span></p>
           <button id="lesson-next" class="button primary lesson-next" type="button">계속</button>
         </div>
       </section>
+      <p id="lesson-announcement" class="sr-only" role="status"></p>
       <p id="lesson-credit" class="audio-credit" hidden>발음 녹음 <a id="lesson-source"></a> · <a id="lesson-license"></a></p>
       <audio id="lesson-audio" preload="none"></audio>
     </section>
@@ -488,6 +492,8 @@
     </div>
     <audio id="pronunciation-audio" preload="none"></audio>
     <audio id="card-tap" preload="auto" src="./card-tap.wav"></audio>
+    <audio id="lesson-correct-tone" preload="auto" src="./lesson-correct.wav"></audio>
+    <audio id="lesson-wrong-tone" preload="auto" src="./lesson-wrong.wav"></audio>
   </main>
 
   <script src="./cards.js"></script>
@@ -528,6 +534,8 @@
     const audioStatus = byId('audio-status');
     const audioCredit = byId('audio-credit');
     const effect = byId('card-tap');
+    const correctTone = byId('lesson-correct-tone');
+    const wrongTone = byId('lesson-wrong-tone');
     const soundToggle = byId('sound-toggle');
     const soundKey = 'japanese-study:effects';
     const reviewKey = 'japanese-study:due:';
@@ -541,11 +549,13 @@
     let soundEnabled = true;
 
     effect.volume = 0.32;
+    correctTone.volume = 0.43;
+    wrongTone.volume = 0.39;
 
     const vocabularyLesson = createVocabularyLesson(lessonScreen, {
       allCards: cards,
       markLearned: (item) => { if (!savedDates.has(item.character)) saveReviewDate(item, new Date()); },
-      playTap,
+      playAnswerCue,
       hasNewCards: () => savedDates.size < cards.length,
       onComplete: () => {
         if (savedDates.size < cards.length) startStudyLesson();
@@ -611,7 +621,10 @@
       soundEnabled = enabled;
       soundToggle.setAttribute('aria-pressed', String(enabled));
       byId('sound-state').textContent = enabled ? '켜짐' : '꺼짐';
-      if (!enabled) effect.pause();
+      if (!enabled) {
+        effect.pause();
+        stopAnswerCues();
+      }
     }
 
     try { setSoundEnabled(localStorage.getItem(soundKey) !== 'off'); } catch { /* Use the default setting. */ }
@@ -621,10 +634,23 @@
       try { localStorage.setItem(soundKey, soundEnabled ? 'on' : 'off'); } catch { /* Keep the session setting. */ }
     });
 
-    function playTap() {
+    function playEffect(sound) {
       if (!soundEnabled) return;
-      effect.currentTime = 0;
-      effect.play().catch(() => {});
+      sound.currentTime = 0;
+      sound.play().catch(() => {});
+    }
+
+    function playTap() { playEffect(effect); }
+
+    function stopAnswerCues() {
+      correctTone.pause();
+      wrongTone.pause();
+    }
+
+    function playAnswerCue(right) {
+      stopAnswerCues();
+      effect.pause();
+      playEffect(right ? correctTone : wrongTone);
     }
 
     function showPronunciationState(playing) {
@@ -794,6 +820,7 @@
       clearTimeout(reviewTimer);
       pronunciation.pause();
       vocabularyLesson.stop();
+      stopAnswerCues();
       setStrokeOpen(false);
       homeScreen.hidden = screen !== 'home';
       lessonScreen.hidden = screen !== 'study';
