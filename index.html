@@ -102,6 +102,46 @@
     .range-lock { width: 0.875rem; height: 0.875rem; }
     .masthead a { display: inline-grid; place-items: center; text-decoration: none; }
 
+    .lesson-screen { max-width: 51rem; }
+    .lesson-screen .section-heading { margin-bottom: 0.75rem; }
+    .lesson-progress {
+      appearance: none;
+      display: block;
+      width: 100%;
+      height: 0.5rem;
+      margin-bottom: 1.125rem;
+      border: 0;
+      border-radius: 3px;
+      background: var(--line);
+      color: var(--accent);
+    }
+    .lesson-progress::-webkit-progress-bar { background: var(--line); border-radius: 3px; }
+    .lesson-progress::-webkit-progress-value { background: var(--accent); border-radius: 3px; }
+    .lesson-progress::-moz-progress-bar { background: var(--accent); border-radius: 3px; }
+    .lesson-content { display: grid; align-content: start; gap: 1rem; min-height: 17rem; padding: clamp(1rem, 3vw, 2rem); }
+    .lesson-task { font-size: clamp(1.25rem, 2.5vw, 1.75rem); }
+    .lesson-task:focus { outline: none; }
+    .lesson-prompt { font-size: clamp(1.875rem, 5vw, 3rem); font-weight: 700; line-height: 1.2; }
+    .lesson-prompt[lang="ko"] { font-size: clamp(1.25rem, 3vw, 2rem); }
+    .lesson-details { display: flex; flex-wrap: wrap; gap: 0.5rem 1.125rem; font-size: 1rem; }
+    .lesson-details div { display: flex; align-items: baseline; gap: 0.375rem; }
+    .lesson-details dt, .lesson-translation, .lesson-audio-status { color: var(--muted); }
+    .lesson-details dd { font-weight: 600; }
+    .lesson-phrase { display: grid; gap: 0.375rem; }
+    .lesson-sentence { font-size: clamp(1.375rem, 4vw, 2.125rem); font-weight: 650; }
+    .lesson-listen { justify-self: start; }
+    .lesson-audio-status:empty, .lesson-feedback-answer:empty { display: none; }
+    .lesson-choices { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 0.625rem; }
+    .button.lesson-choice { text-align: left; white-space: normal; overflow-wrap: anywhere; }
+    .lesson-choice[aria-pressed="true"], .lesson-choice[data-result="correct"] { border-color: var(--accent); color: var(--accent); }
+    .lesson-choice[data-result="wrong"] { background: var(--hover); color: var(--muted); }
+    .lesson-choice[aria-disabled="true"] { cursor: default; }
+    .lesson-footer { display: flex; flex-wrap: wrap; align-items: center; justify-content: flex-end; gap: 1rem; padding: var(--inset); border-top: 1px solid var(--line); }
+    .lesson-feedback { margin-inline-end: auto; color: var(--muted); }
+    .lesson-feedback[data-result="correct"] { color: var(--accent); }
+    .lesson-feedback-answer { margin-inline-start: 0.35rem; font-weight: 650; }
+    .lesson-next { min-width: 7.5rem; }
+
     .section-heading, .stroke-heading {
       display: flex;
       justify-content: space-between;
@@ -314,6 +354,7 @@
     @media (max-width: 30rem) {
       .answer-actions { grid-template-columns: minmax(0, 1fr); }
       .stroke-toggle { justify-self: start; }
+      .lesson-choices { grid-template-columns: minmax(0, 1fr); }
     }
   </style>
 </head>
@@ -344,6 +385,37 @@
         </nav>
       </div>
       <img class="home-art" src="./home-character.jpg" width="960" height="960" alt="창가 책상에서 노트를 펴고 공부하는 캐릭터" decoding="async">
+    </section>
+
+    <section id="lesson-screen" class="lesson-screen" aria-labelledby="lesson-title" hidden>
+      <div class="section-heading">
+        <h1 id="lesson-title">단어 공부</h1>
+        <p id="lesson-count" class="count number"></p>
+      </div>
+      <progress id="lesson-progress" class="lesson-progress" aria-label="정답 진행도" value="0" max="1"></progress>
+      <section class="panel" aria-labelledby="lesson-task">
+        <div class="lesson-content">
+          <h2 id="lesson-task" class="lesson-task" tabindex="-1"></h2>
+          <p id="lesson-prompt" class="lesson-prompt"></p>
+          <dl id="lesson-details" class="lesson-details" hidden>
+            <div><dt>읽기</dt><dd><span id="lesson-reading" lang="ja"></span> · <span id="lesson-hangul"></span></dd></div>
+            <div><dt>뜻</dt><dd id="lesson-meaning"></dd></div>
+          </dl>
+          <div id="lesson-phrase" class="lesson-phrase" hidden>
+            <p id="lesson-phrase-japanese" class="lesson-sentence" lang="ja"></p>
+            <p id="lesson-phrase-korean" class="lesson-translation"></p>
+          </div>
+          <button id="lesson-listen" class="button compact lesson-listen" type="button" hidden>발음 듣기</button>
+          <p id="lesson-audio-status" class="lesson-audio-status" role="status"></p>
+          <div id="lesson-choices" class="lesson-choices" role="group" aria-label="보기" hidden></div>
+        </div>
+        <div class="lesson-footer">
+          <p id="lesson-feedback" class="lesson-feedback" role="status" hidden><span id="lesson-feedback-label"></span><span id="lesson-feedback-answer" class="lesson-feedback-answer"></span></p>
+          <button id="lesson-next" class="button primary lesson-next" type="button">계속</button>
+        </div>
+      </section>
+      <p id="lesson-credit" class="audio-credit" hidden>발음 녹음 <a id="lesson-source"></a> · <a id="lesson-license"></a></p>
+      <audio id="lesson-audio" preload="none"></audio>
     </section>
 
     <div id="card-screen" hidden>
@@ -379,7 +451,6 @@
           <button id="reveal" class="button primary" type="button" aria-controls="hangul-reading answer card-art" aria-keyshortcuts="Space Enter">정답 보기</button>
           <div id="answer-actions" class="answer-actions" hidden>
             <div id="ratings" class="ratings" role="group" aria-label="복습 평가"></div>
-            <button id="study-next" class="button primary" type="button" hidden>다음 단어</button>
             <button id="stroke-toggle" class="button stroke-toggle" type="button" aria-controls="stroke-panel" aria-expanded="false">획순</button>
           </div>
           <button id="restart" class="button primary" type="button" hidden>카드 다시 보기</button>
@@ -412,6 +483,7 @@
   </main>
 
   <script src="./cards.js"></script>
+  <script src="./lesson.js"></script>
   <script>
     const options = [
       { label: '다시', amount: 1, unit: '분' },
@@ -422,6 +494,7 @@
 
     const byId = (id) => document.getElementById(id);
     const homeScreen = byId('home-screen');
+    const lessonScreen = byId('lesson-screen');
     const cardScreen = byId('card-screen');
     const homeLink = byId('home-link');
     const rangeToggle = byId('range-toggle');
@@ -438,7 +511,6 @@
     const reveal = byId('reveal');
     const answerActions = byId('answer-actions');
     const ratings = byId('ratings');
-    const studyNext = byId('study-next');
     const restart = byId('restart');
     const dueRow = byId('due-row');
     const resultTitle = byId('result-title');
@@ -455,14 +527,23 @@
     const dateFormat = new Intl.DateTimeFormat('ko-KR', { dateStyle: 'medium', timeStyle: 'short' });
     let card;
     let screen = 'home';
-    let studyCards = [];
-    let studyIndex = 0;
     let reviewCards = [];
     let homeTimer;
     let reviewTimer;
     let soundEnabled = true;
 
     effect.volume = 0.32;
+
+    const vocabularyLesson = createVocabularyLesson(lessonScreen, {
+      allCards: cards,
+      markLearned: (item) => { if (!savedDates.has(item.character)) saveReviewDate(item, new Date()); },
+      playTap,
+      hasNewCards: () => savedDates.size < cards.length,
+      onComplete: () => {
+        if (savedDates.size < cards.length) startStudyLesson();
+        else location.hash = 'home';
+      },
+    });
 
     function setRangeOpen(open) {
       rangeOptions.hidden = !open;
@@ -575,11 +656,10 @@
 
     function openCard(nextCard, focus = true) {
       card = nextCard;
-      const activeCards = screen === 'study' ? studyCards : reviewCards;
-      if (!activeCards.includes(card)) activeCards.push(card);
-      const position = activeCards.indexOf(card) + 1;
-      cardCount.textContent = `${position} / ${activeCards.length}`;
-      cardCount.setAttribute('aria-label', `카드 ${activeCards.length}장 중 ${position}번째`);
+      if (!reviewCards.includes(card)) reviewCards.push(card);
+      const position = reviewCards.indexOf(card) + 1;
+      cardCount.textContent = `${position} / ${reviewCards.length}`;
+      cardCount.setAttribute('aria-label', `카드 ${reviewCards.length}장 중 ${position}번째`);
       glyph.textContent = card.character;
       glyph.classList.toggle('word-glyph', card.character.length > 1);
       hangulReading.textContent = card.hangul;
@@ -614,8 +694,7 @@
       strokeToggle.hidden = !card.strokes;
       loadStrokes(card.strokes ?? []);
       setStrokeOpen(false);
-      studyNext.textContent = studyIndex === studyCards.length - 1 ? '공부 완료' : '다음 단어';
-      showReview(screen === 'study' ? 'answer' : 'prompt', focus);
+      showReview('prompt', focus);
     }
 
     function showReview(state, focus = true) {
@@ -626,8 +705,7 @@
       cardInfo.hidden = state === 'result';
       hangulReading.hidden = !showAnswer;
       answer.hidden = answerActions.hidden = audioCredit.hidden = !showAnswer;
-      ratings.hidden = !showAnswer || screen !== 'review';
-      studyNext.hidden = !showAnswer || screen !== 'study';
+      ratings.hidden = !showAnswer;
       artwork.hidden = !showAnswer || !card.image;
       reveal.hidden = state !== 'prompt';
       result.hidden = restart.hidden = state !== 'result';
@@ -695,16 +773,10 @@
       try { localStorage.setItem(reviewKey + item.character, date.toISOString()); } catch { /* Keep the current session usable. */ }
     }
 
-    function advanceStudy() {
-      if (!savedDates.has(card.character)) saveReviewDate(card, new Date());
-      playTap();
-      studyIndex += 1;
-      if (studyIndex < studyCards.length) {
-        openCard(studyCards[studyIndex]);
-        review.scrollIntoView({ block: 'nearest' });
-      } else {
-        location.hash = 'home';
-      }
+    function startStudyLesson(focus = true) {
+      const newCards = cards.filter((item) => !savedDates.has(item.character));
+      const lessonCards = (newCards.length ? newCards : cards).slice(0, 3);
+      vocabularyLesson.start(lessonCards, focus);
     }
 
     function renderRoute(focus = true) {
@@ -713,20 +785,17 @@
       clearTimeout(homeTimer);
       clearTimeout(reviewTimer);
       pronunciation.pause();
+      vocabularyLesson.stop();
       setStrokeOpen(false);
       homeScreen.hidden = screen !== 'home';
-      cardScreen.hidden = screen === 'home';
+      lessonScreen.hidden = screen !== 'study';
+      cardScreen.hidden = screen !== 'review';
       homeLink.hidden = screen === 'home';
       if (focus) window.scrollTo(0, 0);
 
       if (screen === 'study') {
-        byId('card-title').textContent = '단어 공부';
-        studyCards = cards.filter((item) => !savedDates.has(item.character));
-        if (!studyCards.length) studyCards = cards;
-        studyIndex = 0;
-        openCard(studyCards[0], focus);
+        startStudyLesson(focus);
       } else if (screen === 'review') {
-        byId('card-title').textContent = '단어 복습';
         reviewCards = [];
         showNextDue(focus);
       } else {
@@ -770,7 +839,6 @@
       playTap();
       showReview('answer');
     });
-    studyNext.addEventListener('click', advanceStudy);
     restart.addEventListener('click', () => {
       if (!savedDates.size) {
         location.hash = 'study';
@@ -798,6 +866,11 @@
         return;
       }
 
+      if (screen === 'study') {
+        vocabularyLesson.handleKey(event, target);
+        return;
+      }
+
       if (!answerActions.hidden && !ratings.hidden && /^[1-4]$/.test(event.key)) {
         event.preventDefault();
         ratingButtons[Number(event.key) - 1].click();
@@ -810,8 +883,7 @@
         reveal.click();
       } else if (!answerActions.hidden) {
         event.preventDefault();
-        if (screen === 'study') studyNext.click();
-        else ratingButtons[2].click();
+        ratingButtons[2].click();
       }
     });
 
