@@ -5,7 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="theme-color" content="#EFF0F6">
   <meta name="description" content="JLPT N5 수준 일본어 단어 복습과 한자 획순">
-  <title>단어 복습 | 일본어 공부</title>
+  <title>일본어 공부</title>
   <link rel="icon" href="data:,">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/variable/pretendardvariable-dynamic-subset.css">
@@ -49,12 +49,6 @@
       font-weight: 700;
     }
 
-    .level {
-      font-size: clamp(0.875rem, 1.5vw, 1.25rem);
-      font-weight: 650;
-      white-space: nowrap;
-    }
-
     .masthead-controls { display: flex; align-items: center; gap: clamp(0.625rem, 2vw, 1.5rem); }
 
     main {
@@ -62,6 +56,51 @@
       margin-inline: auto;
       padding-block: clamp(1.875rem, 3.25vw, 3.25rem) 3rem;
     }
+
+    .home-grid {
+      display: grid;
+      grid-template-columns: minmax(0, 1fr) minmax(0, 0.86fr);
+      align-items: start;
+      gap: clamp(1.5rem, 5vw, 4.5rem);
+    }
+
+    .home-heading {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 0.75rem;
+      margin-bottom: 1rem;
+    }
+
+    #home-title:focus { outline: none; }
+
+    .home-art {
+      display: block;
+      width: 100%;
+      max-width: 28rem;
+      height: auto;
+      border: 1px solid var(--line);
+      border-radius: var(--radius);
+    }
+
+    .home-entries { display: grid; gap: 0.75rem; }
+    .button.home-entry {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 0.75rem;
+      min-height: clamp(3.5rem, 6vw, 5rem);
+      text-align: left;
+      text-decoration: none;
+    }
+
+    .home-entry-count { font-size: clamp(0.875rem, 1.45vw, 1.125rem); font-weight: 500; }
+    .range-options { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 0.375rem; margin-bottom: 1rem; }
+    .range-option { display: grid; justify-items: center; align-content: center; gap: 0.15rem; }
+    .range-options .button { min-height: 3.25rem; padding-inline: 0; }
+    .range-options .button[disabled] { background: var(--hover); color: var(--muted); }
+    .range-lock { width: 0.875rem; height: 0.875rem; }
+    .masthead a { display: inline-grid; place-items: center; text-decoration: none; }
 
     .section-heading, .stroke-heading {
       display: flex;
@@ -262,6 +301,8 @@
     @media (max-width: 47.5rem) {
       .masthead, main { width: calc(100% - 2rem); }
       .masthead { min-height: 3.75rem; padding-inline: 0; }
+      .home-grid { grid-template-columns: minmax(0, 1fr); }
+      .home-art { max-width: 21rem; }
       .review { min-height: 19rem; }
       .card-content { padding: 1.15rem var(--inset); }
       .review[data-state="answer"][data-illustrated="true"] .card-content { grid-template-columns: minmax(0, 1fr); }
@@ -280,70 +321,92 @@
   <header class="masthead">
     <p>일본어 공부</p>
     <div class="masthead-controls">
-      <p class="level number">JLPT N5</p>
+      <a id="home-link" class="button compact" href="#home" hidden>홈</a>
       <button id="sound-toggle" class="button compact" type="button" aria-pressed="true">효과음 <span id="sound-state" class="sound-state" aria-hidden="true">켜짐</span></button>
     </div>
   </header>
 
   <main>
-    <div class="section-heading">
-      <h1>단어 복습</h1>
-      <p id="card-count" class="count number"></p>
-    </div>
+    <section id="home-screen" class="home-grid" aria-labelledby="home-title">
+      <div>
+        <div class="home-heading">
+          <h1 id="home-title" class="number" tabindex="-1">JLPT N5</h1>
+          <button id="range-toggle" class="button compact" type="button" aria-controls="range-options" aria-expanded="false">범위 설정</button>
+        </div>
+        <div id="range-options" class="range-options" role="group" aria-label="JLPT 학습 범위" hidden></div>
+        <nav class="home-entries" aria-label="학습 메뉴">
+          <a class="button primary home-entry" href="#study">
+            <span>단어 공부</span><span class="home-entry-count">새 단어 <span id="new-count" class="number"></span>개</span>
+          </a>
+          <a class="button home-entry" href="#review">
+            <span>복습</span><span class="home-entry-count">오늘 <span id="review-count" class="number">0</span>개</span>
+          </a>
+        </nav>
+      </div>
+      <img class="home-art" src="./home-character.jpg" width="960" height="960" alt="창가 책상에서 노트를 펴고 공부하는 캐릭터" decoding="async">
+    </section>
 
-    <section class="panel review" aria-label="복습 카드" data-state="prompt">
-      <div class="card-content">
-        <div id="card-info" class="card-info" tabindex="-1">
-          <div class="character-line">
-            <p id="glyph" class="glyph" lang="ja"></p>
-            <span id="hangul-reading" class="hangul-reading" hidden></span>
-          </div>
-          <div id="answer" class="answer" hidden>
-            <dl id="answer-details"></dl>
-            <div class="pronunciation-actions">
-              <button id="pronunciation-button" class="button compact" type="button" aria-label="食べる 발음">발음</button>
-              <span id="audio-status" class="sr-only" role="status"></span>
+    <div id="card-screen" hidden>
+      <div class="section-heading">
+        <h1 id="card-title">단어 복습</h1>
+        <p id="card-count" class="count number"></p>
+      </div>
+
+      <section class="panel review" aria-label="단어 카드" data-state="prompt">
+        <div class="card-content">
+          <div id="card-info" class="card-info" tabindex="-1">
+            <div class="character-line">
+              <p id="glyph" class="glyph" lang="ja"></p>
+              <span id="hangul-reading" class="hangul-reading" hidden></span>
+            </div>
+            <div id="answer" class="answer" hidden>
+              <dl id="answer-details"></dl>
+              <div class="pronunciation-actions">
+                <button id="pronunciation-button" class="button compact" type="button" aria-label="食べる 발음">발음</button>
+                <span id="audio-status" class="sr-only" role="status"></span>
+              </div>
             </div>
           </div>
+          <div id="card-art" class="card-art" hidden>
+            <img id="answer-image" width="896" height="896" decoding="async" alt="">
+          </div>
+          <div id="result" class="result" hidden>
+            <h2 id="result-title">복습 완료</h2>
+            <p id="due-row">다음 복습 <time id="due" class="number"></time></p>
+          </div>
         </div>
-        <div id="card-art" class="card-art" hidden>
-          <img id="answer-image" width="896" height="896" decoding="async" alt="">
+        <div class="review-actions">
+          <button id="reveal" class="button primary" type="button" aria-controls="hangul-reading answer card-art" aria-keyshortcuts="Space Enter">정답 보기</button>
+          <div id="answer-actions" class="answer-actions" hidden>
+            <div id="ratings" class="ratings" role="group" aria-label="복습 평가"></div>
+            <button id="study-next" class="button primary" type="button" hidden>다음 단어</button>
+            <button id="stroke-toggle" class="button stroke-toggle" type="button" aria-controls="stroke-panel" aria-expanded="false">획순</button>
+          </div>
+          <button id="restart" class="button primary" type="button" hidden>카드 다시 보기</button>
         </div>
-        <div id="result" class="result" hidden>
-          <h2>복습 완료</h2>
-          <p>다음 복습 <time id="due" class="number"></time></p>
-        </div>
-      </div>
-      <div class="review-actions">
-        <button id="reveal" class="button primary" type="button" aria-controls="hangul-reading answer card-art" aria-keyshortcuts="Space Enter">정답 보기</button>
-        <div id="answer-actions" class="answer-actions" hidden>
-          <div id="ratings" class="ratings" role="group" aria-label="복습 평가"></div>
-          <button id="stroke-toggle" class="button stroke-toggle" type="button" aria-controls="stroke-panel" aria-expanded="false">획순</button>
-        </div>
-        <button id="restart" class="button primary" type="button" hidden>카드 다시 보기</button>
-      </div>
-      <p id="review-status" class="sr-only" role="status"></p>
-    </section>
+        <p id="review-status" class="sr-only" role="status"></p>
+      </section>
 
-    <section id="stroke-panel" class="panel stroke-panel" aria-labelledby="stroke-title" hidden>
-      <div class="stroke-heading">
-        <h2 id="stroke-title" tabindex="-1">획순</h2>
-        <p id="stroke-count" class="count number"></p>
-      </div>
-      <svg id="writing-grid" class="writing-grid" viewBox="0 0 110 110" role="img" aria-labelledby="grid-title">
-        <title id="grid-title">食 획순</title>
-        <path class="guides" fill="none" d="M55 0V110M0 55H110" />
-        <g id="stroke-ink" class="ink"></g>
-      </svg>
-      <div class="stroke-actions">
-        <button id="previous-stroke" class="button" type="button" disabled>이전 획</button>
-        <button id="play-strokes" class="button primary" type="button">재생</button>
-        <button id="next-stroke" class="button" type="button">다음 획</button>
-      </div>
-      <p id="stroke-status" class="sr-only" role="status"></p>
-    </section>
+      <section id="stroke-panel" class="panel stroke-panel" aria-labelledby="stroke-title" hidden>
+        <div class="stroke-heading">
+          <h2 id="stroke-title" tabindex="-1">획순</h2>
+          <p id="stroke-count" class="count number"></p>
+        </div>
+        <svg id="writing-grid" class="writing-grid" viewBox="0 0 110 110" role="img" aria-labelledby="grid-title">
+          <title id="grid-title">食 획순</title>
+          <path class="guides" fill="none" d="M55 0V110M0 55H110" />
+          <g id="stroke-ink" class="ink"></g>
+        </svg>
+        <div class="stroke-actions">
+          <button id="previous-stroke" class="button" type="button" disabled>이전 획</button>
+          <button id="play-strokes" class="button primary" type="button">재생</button>
+          <button id="next-stroke" class="button" type="button">다음 획</button>
+        </div>
+        <p id="stroke-status" class="sr-only" role="status"></p>
+      </section>
 
-    <p id="audio-credit" class="audio-credit" hidden>발음 녹음 <a id="audio-source"></a> · <a id="audio-license"></a></p>
+      <p id="audio-credit" class="audio-credit" hidden>발음 녹음 <a id="audio-source"></a> · <a id="audio-license"></a></p>
+    </div>
     <audio id="pronunciation-audio" preload="none"></audio>
     <audio id="card-tap" preload="auto" src="./card-tap.wav"></audio>
   </main>
@@ -358,6 +421,11 @@
     ];
 
     const byId = (id) => document.getElementById(id);
+    const homeScreen = byId('home-screen');
+    const cardScreen = byId('card-screen');
+    const homeLink = byId('home-link');
+    const rangeToggle = byId('range-toggle');
+    const rangeOptions = byId('range-options');
     const review = document.querySelector('.review');
     const cardInfo = byId('card-info');
     const glyph = byId('glyph');
@@ -370,7 +438,10 @@
     const reveal = byId('reveal');
     const answerActions = byId('answer-actions');
     const ratings = byId('ratings');
+    const studyNext = byId('study-next');
     const restart = byId('restart');
+    const dueRow = byId('due-row');
+    const resultTitle = byId('result-title');
     const reviewStatus = byId('review-status');
     const pronunciation = byId('pronunciation-audio');
     const pronunciationButton = byId('pronunciation-button');
@@ -379,13 +450,73 @@
     const effect = byId('card-tap');
     const soundToggle = byId('sound-toggle');
     const soundKey = 'japanese-study:effects';
+    const reviewKey = 'japanese-study:due:';
     const savedDates = new Map();
     const dateFormat = new Intl.DateTimeFormat('ko-KR', { dateStyle: 'medium', timeStyle: 'short' });
     let card;
+    let screen = 'home';
+    let studyCards = [];
+    let studyIndex = 0;
+    let reviewCards = [];
+    let homeTimer;
     let reviewTimer;
     let soundEnabled = true;
 
     effect.volume = 0.32;
+
+    function setRangeOpen(open) {
+      rangeOptions.hidden = !open;
+      rangeToggle.setAttribute('aria-expanded', String(open));
+    }
+
+    function renderRanges() {
+      for (const level of ['N5', 'N4', 'N3', 'N2', 'N1']) {
+        const option = document.createElement('button');
+        const name = document.createElement('span');
+        option.type = 'button';
+        option.className = 'button compact range-option';
+        name.className = 'number';
+        name.textContent = level;
+        option.append(name);
+
+        if (level === 'N5') {
+          option.classList.add('recommended');
+          option.setAttribute('aria-pressed', 'true');
+          option.addEventListener('click', () => {
+            setRangeOpen(false);
+            rangeToggle.focus();
+          });
+        } else {
+          const lock = document.createElementNS(svg, 'svg');
+          const path = document.createElementNS(svg, 'path');
+          lock.setAttribute('class', 'range-lock');
+          lock.setAttribute('viewBox', '0 0 16 16');
+          lock.setAttribute('aria-hidden', 'true');
+          path.setAttribute('d', 'M5.5 7V5a2.5 2.5 0 0 1 5 0v2M4.5 7h7a1 1 0 0 1 1 1v4a1 1 0 0 1-1 1h-7a1 1 0 0 1-1-1V8a1 1 0 0 1 1-1ZM8 9.5V11');
+          path.setAttribute('fill', 'none');
+          path.setAttribute('stroke', 'currentColor');
+          path.setAttribute('stroke-width', '1.3');
+          path.setAttribute('stroke-linecap', 'round');
+          lock.append(path);
+          option.append(lock);
+          option.disabled = true;
+          option.setAttribute('aria-label', `${level} 잠김`);
+        }
+        rangeOptions.append(option);
+      }
+    }
+
+    rangeToggle.addEventListener('click', () => setRangeOpen(rangeOptions.hidden));
+
+    function updateHomeCounts() {
+      const now = Date.now();
+      const dates = [...savedDates.values()];
+      byId('new-count').textContent = cards.length - savedDates.size;
+      byId('review-count').textContent = dates.filter((due) => due <= now).length;
+      clearTimeout(homeTimer);
+      const next = Math.min(...dates.filter((due) => due > now));
+      if (Number.isFinite(next)) homeTimer = setTimeout(updateHomeCounts, Math.min(next - now, 2_147_483_647));
+    }
 
     function setSoundEnabled(enabled) {
       soundEnabled = enabled;
@@ -444,9 +575,11 @@
 
     function openCard(nextCard, focus = true) {
       card = nextCard;
-      const position = cards.indexOf(card) + 1;
-      cardCount.textContent = `${position} / ${cards.length}`;
-      cardCount.setAttribute('aria-label', `카드 ${cards.length}장 중 ${position}번째`);
+      const activeCards = screen === 'study' ? studyCards : reviewCards;
+      if (!activeCards.includes(card)) activeCards.push(card);
+      const position = activeCards.indexOf(card) + 1;
+      cardCount.textContent = `${position} / ${activeCards.length}`;
+      cardCount.setAttribute('aria-label', `카드 ${activeCards.length}장 중 ${position}번째`);
       glyph.textContent = card.character;
       glyph.classList.toggle('word-glyph', card.character.length > 1);
       hangulReading.textContent = card.hangul;
@@ -480,7 +613,9 @@
       byId('grid-title').textContent = `${card.character} 획순`;
       strokeToggle.hidden = !card.strokes;
       loadStrokes(card.strokes ?? []);
-      showReview('prompt', focus);
+      setStrokeOpen(false);
+      studyNext.textContent = studyIndex === studyCards.length - 1 ? '공부 완료' : '다음 단어';
+      showReview(screen === 'study' ? 'answer' : 'prompt', focus);
     }
 
     function showReview(state, focus = true) {
@@ -491,6 +626,8 @@
       cardInfo.hidden = state === 'result';
       hangulReading.hidden = !showAnswer;
       answer.hidden = answerActions.hidden = audioCredit.hidden = !showAnswer;
+      ratings.hidden = !showAnswer || screen !== 'review';
+      studyNext.hidden = !showAnswer || screen !== 'study';
       artwork.hidden = !showAnswer || !card.image;
       reveal.hidden = state !== 'prompt';
       result.hidden = restart.hidden = state !== 'result';
@@ -504,7 +641,7 @@
         reviewStatus.textContent = `${card.hangul}, ${card.meaning}`;
         cardInfo.focus({ preventScroll: true });
       } else if (state === 'result') {
-        reviewStatus.textContent = `복습 완료. 다음 복습은 ${byId('due').textContent}입니다.`;
+        reviewStatus.textContent = dueRow.hidden ? resultTitle.textContent : `복습 완료. 다음 복습은 ${byId('due').textContent}입니다.`;
         restart.focus({ preventScroll: true });
       } else {
         reviewStatus.textContent = '';
@@ -514,7 +651,7 @@
     }
 
     function checkDue() {
-      if (review.dataset.state !== 'result') return;
+      if (screen !== 'review' || review.dataset.state !== 'result' || dueRow.hidden) return;
       const remaining = new Date(byId('due').dateTime).getTime() - Date.now();
       if (remaining > 0) {
         clearTimeout(reviewTimer);
@@ -530,17 +667,72 @@
       const due = byId('due');
       due.dateTime = date.toISOString();
       due.textContent = dateFormat.format(date);
+      dueRow.hidden = false;
+      resultTitle.textContent = '복습 완료';
+      restart.textContent = '카드 다시 보기';
       showReview('result', focus);
       checkDue();
     }
 
     function showNextDue(focus = true) {
       const now = Date.now();
-      const dueCard = cards.find((item) => (savedDates.get(item.character) ?? 0) <= now);
-      if (dueCard) {
-        openCard(dueCard, focus);
-      } else {
+      const dueCards = cards.filter((item) => savedDates.get(item.character) <= now);
+      if (dueCards.length) {
+        for (const item of dueCards) if (!reviewCards.includes(item)) reviewCards.push(item);
+        openCard(dueCards[0], focus);
+      } else if (savedDates.size) {
         showDue(new Date(Math.min(...savedDates.values())), focus);
+      } else {
+        dueRow.hidden = true;
+        resultTitle.textContent = '복습할 단어 없음';
+        restart.textContent = '단어 공부';
+        showReview('result', focus);
+      }
+    }
+
+    function saveReviewDate(item, date) {
+      savedDates.set(item.character, date.getTime());
+      try { localStorage.setItem(reviewKey + item.character, date.toISOString()); } catch { /* Keep the current session usable. */ }
+    }
+
+    function advanceStudy() {
+      if (!savedDates.has(card.character)) saveReviewDate(card, new Date());
+      playTap();
+      studyIndex += 1;
+      if (studyIndex < studyCards.length) {
+        openCard(studyCards[studyIndex]);
+        review.scrollIntoView({ block: 'nearest' });
+      } else {
+        location.hash = 'home';
+      }
+    }
+
+    function renderRoute(focus = true) {
+      const route = location.hash.slice(1);
+      screen = route === 'study' || route === 'review' ? route : 'home';
+      clearTimeout(homeTimer);
+      clearTimeout(reviewTimer);
+      pronunciation.pause();
+      setStrokeOpen(false);
+      homeScreen.hidden = screen !== 'home';
+      cardScreen.hidden = screen === 'home';
+      homeLink.hidden = screen === 'home';
+      if (focus) window.scrollTo(0, 0);
+
+      if (screen === 'study') {
+        byId('card-title').textContent = '단어 공부';
+        studyCards = cards.filter((item) => !savedDates.has(item.character));
+        if (!studyCards.length) studyCards = cards;
+        studyIndex = 0;
+        openCard(studyCards[0], focus);
+      } else if (screen === 'review') {
+        byId('card-title').textContent = '단어 복습';
+        reviewCards = [];
+        showNextDue(focus);
+      } else {
+        setRangeOpen(false);
+        updateHomeCounts();
+        if (focus) byId('home-title').focus({ preventScroll: true });
       }
     }
 
@@ -552,8 +744,7 @@
         date.setDate(date.getDate() + option.amount);
       }
 
-      savedDates.set(card.character, date.getTime());
-      try { localStorage.setItem(`japanese-study:due:${card.character}`, date.toISOString()); } catch { /* Keep the current session usable. */ }
+      saveReviewDate(card, date);
       playTap();
       showNextDue();
     }
@@ -579,14 +770,35 @@
       playTap();
       showReview('answer');
     });
-    restart.addEventListener('click', () => openCard(card ?? cards[0]));
-    document.addEventListener('visibilitychange', () => { if (!document.hidden) checkDue(); });
+    studyNext.addEventListener('click', advanceStudy);
+    restart.addEventListener('click', () => {
+      if (!savedDates.size) {
+        location.hash = 'study';
+      } else {
+        const earliestDue = Math.min(...savedDates.values());
+        openCard(cards.find((item) => savedDates.get(item.character) === earliestDue));
+      }
+    });
+    window.addEventListener('hashchange', () => renderRoute());
+    document.addEventListener('visibilitychange', () => {
+      if (document.hidden) return;
+      if (screen === 'home') updateHomeCounts();
+      else checkDue();
+    });
 
     document.addEventListener('keydown', (event) => {
       if (event.defaultPrevented || event.isComposing || event.repeat || event.altKey || event.ctrlKey || event.metaKey || event.shiftKey) return;
       const target = event.target instanceof Element ? event.target : null;
       if (target?.closest('input, textarea, select, [contenteditable]')) return;
-      if (!answerActions.hidden && /^[1-4]$/.test(event.key)) {
+      if (screen === 'home') {
+        if (event.key === 'Escape' && !rangeOptions.hidden) {
+          setRangeOpen(false);
+          rangeToggle.focus();
+        }
+        return;
+      }
+
+      if (!answerActions.hidden && !ratings.hidden && /^[1-4]$/.test(event.key)) {
         event.preventDefault();
         ratingButtons[Number(event.key) - 1].click();
         return;
@@ -598,7 +810,8 @@
         reveal.click();
       } else if (!answerActions.hidden) {
         event.preventDefault();
-        ratingButtons[2].click();
+        if (screen === 'study') studyNext.click();
+        else ratingButtons[2].click();
       }
     });
 
@@ -740,14 +953,24 @@
       startPlayback(traces.length);
     });
 
-    try {
-      for (const item of cards) {
-        const due = Date.parse(localStorage.getItem(`japanese-study:due:${item.character}`));
-        if (Number.isFinite(due)) savedDates.set(item.character, due);
-      }
-    } catch { /* Storage can be unavailable in the browser. */ }
+    function readSavedDates() {
+      try {
+        const dates = cards.map((item) => [item.character, Date.parse(localStorage.getItem(reviewKey + item.character))]);
+        savedDates.clear();
+        for (const [character, due] of dates) if (Number.isFinite(due)) savedDates.set(character, due);
+      } catch { /* Keep dates from the current session when storage is unavailable. */ }
+    }
 
-    showNextDue(false);
+    window.addEventListener('storage', (event) => {
+      if (event.key !== null && !event.key.startsWith(reviewKey)) return;
+      readSavedDates();
+      if (screen === 'home') updateHomeCounts();
+      else if (screen === 'review' && review.dataset.state === 'result') showNextDue(false);
+    });
+
+    readSavedDates();
+    renderRanges();
+    renderRoute(false);
   </script>
 </body>
 </html>
