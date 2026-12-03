@@ -1,0 +1,519 @@
+<!doctype html>
+<html lang="ko">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#EFF0F6">
+  <meta name="description" content="JLPT N5 수준 한자 복습과 획순">
+  <title>한자 복습 | 일본어 공부</title>
+  <link rel="icon" href="data:,">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/variable/pretendardvariable-dynamic-subset.css">
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400..700&amp;family=Noto+Sans+JP:wght@400..700&amp;display=swap">
+  <style>
+    :root {
+      color-scheme: light;
+      --paper: #EFF0F6;
+      --ink: #242942;
+      --muted: #505A82;
+      --stroke: #6A80B4;
+      --line: #C4C9DC;
+      --hover: #D5D9E8;
+      --accent: #5C54D6;
+      --radius: 4px;
+      --inset: clamp(1rem, 1.8vw, 1.75rem);
+      --korean: 'Pretendard Variable', Pretendard, 'Malgun Gothic', sans-serif;
+      --japanese: 'Noto Sans JP', 'Yu Gothic', Meiryo, sans-serif;
+      font-family: var(--korean);
+      color: var(--ink);
+      background: var(--paper);
+    }
+
+    *, *::before, *::after { box-sizing: border-box; }
+    body { min-width: 0; margin: 0; }
+    h1, h2, p, dl, dd { margin: 0; }
+    [hidden] { display: none !important; }
+    [lang="ja"] { font-family: var(--japanese); }
+    .number { font-family: Inter, var(--korean); font-variant-numeric: tabular-nums; }
+
+    .masthead {
+      width: min(91%, 1450px);
+      min-height: clamp(4.25rem, 5.1vw, 5.125rem);
+      margin-inline: auto;
+      padding-inline: clamp(0.5rem, 2vw, 2rem);
+      border-bottom: 1px solid var(--line);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 1rem;
+      font-size: clamp(1.125rem, 2.1vw, 2rem);
+      font-weight: 700;
+    }
+
+    .level {
+      font-size: clamp(0.875rem, 1.7vw, 1.75rem);
+      font-weight: 650;
+      white-space: nowrap;
+    }
+
+    main {
+      width: min(88%, 1400px);
+      margin-inline: auto;
+      padding-block: clamp(1.875rem, 3.25vw, 3.25rem) 3rem;
+    }
+
+    .section-heading, .stroke-heading {
+      display: flex;
+      justify-content: space-between;
+      align-items: baseline;
+      gap: 1rem;
+    }
+
+    .section-heading { margin-bottom: clamp(1.125rem, 2.15vw, 2.125rem); }
+
+    h1 {
+      font-size: clamp(2rem, 3.7vw, 3.625rem);
+      letter-spacing: -0.05em;
+      line-height: 1.12;
+      font-weight: 750;
+    }
+
+    .count { color: var(--muted); font-weight: 600; white-space: nowrap; }
+    .section-heading .count { font-size: clamp(1rem, 2.25vw, 2.125rem); }
+
+    .study-grid {
+      display: grid;
+      grid-template-columns: minmax(0, 1.4fr) minmax(0, 1fr);
+      gap: clamp(1rem, 1.95vw, 1.9375rem);
+    }
+
+    .panel { border: 1px solid var(--line); border-radius: var(--radius); }
+
+    .review {
+      min-height: clamp(26.25rem, 34.8vw, 34.625rem);
+      display: grid;
+      grid-template-rows: 1fr auto;
+    }
+
+    .card-content {
+      min-width: 0;
+      padding: var(--inset) clamp(1.5rem, 3.4vw, 3.375rem);
+      display: grid;
+      align-content: center;
+      gap: 0.625rem;
+    }
+
+    .glyph {
+      font-size: clamp(7.5rem, 13.25vw, 13rem);
+      font-weight: 700;
+      line-height: 1.08;
+    }
+
+    .review[data-state="answer"] .glyph { font-size: clamp(4.625rem, 7.25vw, 7rem); }
+    .answer { font-size: clamp(1rem, 1.45vw, 1.375rem); line-height: 1.5; }
+
+    .answer dl {
+      display: grid;
+      grid-template-columns: max-content minmax(0, 1fr);
+      gap: 0.25rem 0.875rem;
+      align-items: baseline;
+    }
+
+    .answer dt, .result p { color: var(--muted); }
+    .answer dd { font-weight: 600; }
+    .result h2 { margin-bottom: 0.625rem; font-size: clamp(1.75rem, 3.25vw, 3.25rem); }
+    .result p { display: flex; flex-wrap: wrap; gap: 0.25rem 0.65rem; font-size: 1.125rem; }
+    .result time { color: var(--ink); font-weight: 600; }
+
+    .review-actions {
+      min-width: 0;
+      padding: clamp(0.875rem, 1.45vw, 1.375rem) var(--inset);
+      border-top: 1px solid var(--line);
+    }
+
+    .review-actions > .button { min-width: clamp(7.5rem, 10.6vw, 10.5rem); }
+
+    .button {
+      min-width: 0;
+      min-height: clamp(2.75rem, 3.9vw, 3.875rem);
+      padding: 0.45rem clamp(0.625rem, 1.5vw, 1.5rem);
+      border: 1px solid var(--line);
+      border-radius: var(--radius);
+      color: var(--ink);
+      background: var(--paper);
+      font: 700 clamp(0.9375rem, 1.5vw, 1.5rem)/1.2 var(--korean);
+      white-space: nowrap;
+      cursor: pointer;
+      touch-action: manipulation;
+    }
+
+    .button.primary { color: var(--paper); background: var(--accent); border-color: var(--accent); }
+    .button:disabled { color: var(--muted); background: var(--paper); cursor: default; }
+    .button:active:not(:disabled) { transform: translateY(1px); }
+    :focus-visible { outline: 2px solid var(--accent); outline-offset: 3px; }
+
+    @media (hover: hover) {
+      .button:hover:not(:disabled) { border-color: var(--stroke); background: var(--hover); }
+      .button.primary:hover:not(:disabled) { color: var(--accent); background: var(--hover); }
+    }
+
+    .ratings {
+      display: grid;
+      grid-template-columns: repeat(4, minmax(0, 1fr));
+      gap: clamp(0.375rem, 0.8vw, 0.75rem);
+    }
+
+    .ratings .button { padding-inline: 0.125rem; }
+
+    .interval {
+      display: block;
+      margin-top: 0.2rem;
+      color: var(--muted);
+      font-size: clamp(0.8125rem, 1.1vw, 1rem);
+      font-weight: 500;
+    }
+
+    .interval > .number { margin-right: 0.075rem; }
+
+    .stroke-panel {
+      min-width: 0;
+      padding: var(--inset);
+      display: grid;
+      grid-template-rows: auto 1fr auto;
+      gap: clamp(0.875rem, 1.75vw, 1.75rem);
+    }
+
+    .stroke-heading h2 { font-size: clamp(1.375rem, 2.3vw, 2.125rem); letter-spacing: -0.035em; }
+    .stroke-heading .count { font-size: clamp(1rem, 1.8vw, 1.75rem); }
+
+    .writing-grid {
+      display: block;
+      width: min(73%, 20rem);
+      aspect-ratio: 1;
+      align-self: center;
+      justify-self: center;
+      border: 1px solid var(--line);
+      border-radius: var(--radius);
+    }
+
+    .guides { stroke: var(--line); stroke-width: 1; stroke-dasharray: 4 4; vector-effect: non-scaling-stroke; }
+    .ink { fill: none; stroke-width: 4.5; stroke-linecap: round; stroke-linejoin: round; }
+    .ink .sketch { stroke: var(--line); stroke-width: 3.5; }
+    .ink .trace { stroke: var(--ink); visibility: hidden; }
+    .ink .trace[data-ink="drawn"] { visibility: visible; }
+    .ink .trace[data-ink="current"] { visibility: visible; stroke: var(--accent); }
+
+    .stroke-actions { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 0.625rem; }
+    .stroke-actions .button { padding-inline: 0.125rem; }
+
+    .sr-only {
+      position: absolute;
+      width: 1px;
+      height: 1px;
+      overflow: hidden;
+      clip-path: inset(50%);
+      white-space: nowrap;
+    }
+
+    @media (max-width: 47.5rem) {
+      .masthead, main { width: calc(100% - 2rem); }
+      .masthead { min-height: 3.75rem; padding-inline: 0; }
+      .study-grid { grid-template-columns: minmax(0, 1fr); }
+      .review { min-height: 19.5rem; }
+      .card-content { padding: 1.15rem var(--inset); }
+      .writing-grid { width: min(76%, 16rem); }
+      .stroke-panel { gap: 1rem; }
+    }
+  </style>
+</head>
+<body>
+  <header class="masthead">
+    <p>일본어 공부</p>
+    <p id="level" class="level number"></p>
+  </header>
+
+  <main>
+    <div class="section-heading">
+      <h1>한자 복습</h1>
+      <p class="count number" aria-label="카드 1장 중 1번째">1 / 1</p>
+    </div>
+
+    <div class="study-grid">
+      <section class="panel review" aria-label="복습 카드" data-state="prompt">
+        <div class="card-content">
+          <p id="glyph" class="glyph" lang="ja"></p>
+          <div id="answer" class="answer" hidden>
+            <dl id="answer-details"></dl>
+          </div>
+          <div id="result" class="result" hidden>
+            <h2>복습 완료</h2>
+            <p>다음 복습 <time id="due" class="number"></time></p>
+          </div>
+        </div>
+        <div class="review-actions">
+          <button id="reveal" class="button primary" type="button" aria-controls="answer" aria-keyshortcuts="Space">정답 보기</button>
+          <div id="ratings" class="ratings" role="group" aria-label="복습 평가" hidden></div>
+          <button id="restart" class="button primary" type="button" hidden>카드 다시 보기</button>
+        </div>
+        <p id="review-status" class="sr-only" role="status"></p>
+      </section>
+
+      <section class="panel stroke-panel" aria-labelledby="stroke-title">
+        <div class="stroke-heading">
+          <h2 id="stroke-title">획순</h2>
+          <p id="stroke-count" class="count number"></p>
+        </div>
+        <svg id="writing-grid" class="writing-grid" viewBox="0 0 110 110" role="img" aria-labelledby="grid-title">
+          <title id="grid-title">食 획순</title>
+          <path class="guides" fill="none" d="M55 0V110M0 55H110" />
+          <g id="stroke-ink" class="ink"></g>
+        </svg>
+        <div class="stroke-actions">
+          <button id="previous-stroke" class="button" type="button" disabled>이전 획</button>
+          <button id="play-strokes" class="button primary" type="button">재생</button>
+          <button id="next-stroke" class="button" type="button">다음 획</button>
+        </div>
+        <p id="stroke-status" class="sr-only" role="status"></p>
+      </section>
+    </div>
+  </main>
+
+  <script>
+    const card = {
+      character: '食',
+      level: 'JLPT N5',
+      meaning: '먹다, 음식',
+      on: 'ショク',
+      kun: 'た(べる)',
+      example: { word: '食べる', reading: 'たべる', meaning: '먹다' },
+      // Hand-drawn paths in Japanese writing order.
+      strokes: [
+        'M54 14 C50 25 31 42 15 49',
+        'M54 17 C64 28 82 41 96 47',
+        'M51 34 Q56 37 59 42',
+        'M39 50 Q53 48 71 46 Q74 46 73 50 L70 70',
+        'M39 59 L71 56',
+        'M39 70 L70 67',
+        'M39 50 Q39 73 38 92 Q47 88 55 83',
+        'M76 71 Q71 77 64 81',
+        'M53 73 Q64 85 89 94',
+      ],
+    };
+
+    const options = [
+      { label: '다시', amount: 1, unit: '분' },
+      { label: '어려움', amount: 1, unit: '일' },
+      { label: '보통', amount: 3, unit: '일' },
+      { label: '쉬움', amount: 7, unit: '일' },
+    ];
+
+    const byId = (id) => document.getElementById(id);
+    const review = document.querySelector('.review');
+    const glyph = byId('glyph');
+    const answer = byId('answer');
+    const result = byId('result');
+    const reveal = byId('reveal');
+    const ratings = byId('ratings');
+    const restart = byId('restart');
+    const key = `japanese-study:due:${card.character}`;
+    const dateFormat = new Intl.DateTimeFormat('ko-KR', { dateStyle: 'medium', timeStyle: 'short' });
+
+    byId('level').textContent = card.level;
+    glyph.textContent = card.character;
+    byId('grid-title').textContent = `${card.character} 획순`;
+
+    function answerRow(label, value, japanese = false, detail = '') {
+      const name = document.createElement('dt');
+      const text = document.createElement('dd');
+      const entry = document.createElement('span');
+      name.textContent = label;
+      entry.textContent = value;
+      if (japanese) entry.lang = 'ja';
+      text.append(entry);
+      if (detail) text.append(` · ${detail}`);
+      byId('answer-details').append(name, text);
+    }
+
+    answerRow('뜻', card.meaning);
+    answerRow('음독', card.on, true);
+    answerRow('훈독', card.kun, true);
+    answerRow('예시', `${card.example.word} (${card.example.reading})`, true, card.example.meaning);
+
+    function showReview(state, focus = true) {
+      review.dataset.state = state;
+      glyph.hidden = state === 'result';
+      answer.hidden = ratings.hidden = state !== 'answer';
+      reveal.hidden = state !== 'prompt';
+      result.hidden = restart.hidden = state !== 'result';
+      if (!focus) return;
+
+      if (state === 'answer') {
+        byId('review-status').textContent = `${card.meaning}, 음독 ${card.on}, 훈독 ${card.kun}`;
+        ratingButtons[0].focus({ preventScroll: true });
+      } else if (state === 'result') {
+        byId('review-status').textContent = `복습 완료. 다음 복습은 ${byId('due').textContent}입니다.`;
+        restart.focus({ preventScroll: true });
+      } else {
+        byId('review-status').textContent = '';
+        reveal.focus({ preventScroll: true });
+      }
+    }
+
+    function showDue(date, focus = true) {
+      const due = byId('due');
+      due.dateTime = date.toISOString();
+      due.textContent = dateFormat.format(date);
+      showReview('result', focus);
+    }
+
+    function rate(option) {
+      const date = new Date();
+      if (option.unit === '분') {
+        date.setTime(date.getTime() + option.amount * 60_000);
+      } else {
+        date.setDate(date.getDate() + option.amount);
+      }
+
+      try { localStorage.setItem(key, date.toISOString()); } catch { /* Keep the current session usable. */ }
+      showDue(date);
+    }
+
+    const ratingButtons = options.map((option, index) => {
+      const button = document.createElement('button');
+      const interval = document.createElement('span');
+      const number = document.createElement('span');
+      button.type = 'button';
+      button.className = 'button';
+      button.setAttribute('aria-keyshortcuts', String(index + 1));
+      interval.className = 'interval';
+      number.className = 'number';
+      number.textContent = option.amount;
+      interval.append(number, option.unit);
+      button.append(option.label, interval);
+      button.addEventListener('click', () => rate(option));
+      ratings.append(button);
+      return button;
+    });
+
+    reveal.addEventListener('click', () => showReview('answer'));
+    restart.addEventListener('click', () => showReview('prompt'));
+
+    try {
+      const saved = localStorage.getItem(key);
+      const due = saved && new Date(saved);
+      if (due && due.getTime() > Date.now()) showDue(due, false);
+    } catch { /* Storage can be unavailable in the browser. */ }
+
+    document.addEventListener('keydown', (event) => {
+      if (event.defaultPrevented || event.isComposing || event.repeat || event.altKey || event.ctrlKey || event.metaKey || event.shiftKey) return;
+      if (event.target instanceof Element && event.target.closest('input, textarea, select, [contenteditable]')) return;
+      if (!reveal.hidden && event.code === 'Space' && !event.target.closest('button, a')) {
+        event.preventDefault();
+        reveal.click();
+      }
+      if (!ratings.hidden && /^[1-4]$/.test(event.key)) ratingButtons[Number(event.key) - 1].click();
+    });
+
+    const svg = 'http://www.w3.org/2000/svg';
+    const inkGroup = byId('stroke-ink');
+    const traceGroup = document.createElementNS(svg, 'g');
+    const traces = card.strokes.map((shape) => {
+      const sketch = document.createElementNS(svg, 'path');
+      const trace = document.createElementNS(svg, 'path');
+      sketch.setAttribute('d', shape);
+      sketch.setAttribute('class', 'sketch');
+      trace.setAttribute('d', shape);
+      trace.setAttribute('class', 'trace');
+      trace.setAttribute('pathLength', '100');
+      trace.setAttribute('stroke-dasharray', '100 100');
+      inkGroup.append(sketch);
+      traceGroup.append(trace);
+      return trace;
+    });
+    inkGroup.append(traceGroup);
+
+    const strokeCount = byId('stroke-count');
+    const strokeStatus = byId('stroke-status');
+    const previous = byId('previous-stroke');
+    const play = byId('play-strokes');
+    const next = byId('next-stroke');
+    const reducedMotion = matchMedia('(prefers-reduced-motion: reduce)');
+    const durations = traces.map((trace) => Math.max(200, trace.getTotalLength() * 12));
+    let step = 0;
+    let elapsed = 0;
+    let gap = 0;
+    let frame = 0;
+    let lastTime = null;
+    let playing = false;
+
+    function renderStrokes() {
+      traces.forEach((trace, index) => {
+        trace.dataset.ink = index < step - 1 ? 'drawn' : index === step - 1 ? 'current' : '';
+        trace.setAttribute('stroke-dashoffset', index < step ? '0' : '100');
+      });
+      strokeCount.textContent = `${step} / ${traces.length}`;
+      strokeCount.setAttribute('aria-label', `전체 ${traces.length}획 중 ${step}획`);
+      previous.disabled = step === 0;
+      next.disabled = step === traces.length;
+    }
+
+    function seek(position) {
+      cancelAnimationFrame(frame);
+      playing = false;
+      elapsed = gap = 0;
+      lastTime = null;
+      step = position;
+      play.textContent = step === traces.length ? '다시 재생' : '재생';
+      renderStrokes();
+      strokeStatus.textContent = `전체 ${traces.length}획 중 ${step}획`;
+    }
+
+    function draw(timestamp) {
+      const delta = lastTime === null ? 0 : Math.min(timestamp - lastTime, 50);
+      lastTime = timestamp;
+
+      if (gap > 0) {
+        gap -= delta;
+      } else {
+        const duration = reducedMotion.matches ? 25 : durations[step];
+        const trace = traces[step];
+        elapsed += delta;
+        if (elapsed >= duration) {
+          step += 1;
+          if (step === traces.length) {
+            seek(step);
+            return;
+          }
+          elapsed = 0;
+          gap = 120;
+          renderStrokes();
+        } else if (!reducedMotion.matches && elapsed > 0) {
+          if (step > 0) traces[step - 1].dataset.ink = 'drawn';
+          trace.dataset.ink = 'current';
+          trace.setAttribute('stroke-dashoffset', String(100 - 100 * elapsed / duration));
+        }
+      }
+      frame = requestAnimationFrame(draw);
+    }
+
+    previous.addEventListener('click', () => seek(Math.max(0, step - 1)));
+    next.addEventListener('click', () => seek(Math.min(traces.length, step + 1)));
+    play.addEventListener('click', () => {
+      if (playing) {
+        cancelAnimationFrame(frame);
+        playing = false;
+        lastTime = null;
+        play.textContent = '이어 재생';
+        return;
+      }
+
+      if (step === traces.length) seek(0);
+      playing = true;
+      play.textContent = '일시정지';
+      frame = requestAnimationFrame(draw);
+    });
+
+    renderStrokes();
+  </script>
+</body>
+</html>
