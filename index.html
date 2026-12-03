@@ -4,8 +4,8 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="theme-color" content="#EFF0F6">
-  <meta name="description" content="JLPT N5 수준 한자 복습과 획순">
-  <title>한자 복습 | 일본어 공부</title>
+  <meta name="description" content="JLPT N5 수준 일본어 단어 복습과 한자 획순">
+  <title>단어 복습 | 일본어 공부</title>
   <link rel="icon" href="data:,">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/variable/pretendardvariable-dynamic-subset.css">
@@ -98,7 +98,7 @@
       gap: clamp(1rem, 3.5vw, 3rem);
     }
 
-    .review[data-state="answer"] .card-content {
+    .review[data-state="answer"][data-illustrated="true"] .card-content {
       grid-template-columns: minmax(0, 1fr) minmax(0, 0.95fr);
     }
 
@@ -124,6 +124,7 @@
     .character-line {
       display: flex;
       align-items: baseline;
+      flex-wrap: wrap;
       gap: clamp(0.625rem, 1.7vw, 1.25rem);
     }
 
@@ -135,6 +136,8 @@
 
     .review[data-state="answer"] .character-line { margin-bottom: 1.125rem; }
     .review[data-state="answer"] .glyph { font-size: clamp(4.625rem, 8vw, 7.5rem); }
+    .review .glyph.word-glyph { font-size: clamp(2.5rem, 9vw, 6rem); }
+    .review[data-state="answer"] .glyph.word-glyph { font-size: clamp(2.25rem, 7vw, 5rem); }
     .answer { font-size: clamp(1rem, 1.45vw, 1.375rem); line-height: 1.5; }
 
     .answer dl {
@@ -166,6 +169,8 @@
       grid-template-columns: minmax(0, 1fr) auto;
       gap: clamp(0.625rem, 2vw, 1.25rem);
     }
+
+    .answer-actions:has(.stroke-toggle[hidden]) { grid-template-columns: minmax(0, 1fr); }
 
     .button {
       min-width: 0;
@@ -259,7 +264,7 @@
       .masthead { min-height: 3.75rem; padding-inline: 0; }
       .review { min-height: 19rem; }
       .card-content { padding: 1.15rem var(--inset); }
-      .review[data-state="answer"] .card-content { grid-template-columns: minmax(0, 1fr); }
+      .review[data-state="answer"][data-illustrated="true"] .card-content { grid-template-columns: minmax(0, 1fr); }
       .card-art { justify-self: start; width: min(100%, 16rem); }
       .writing-grid { width: min(76%, 16rem); }
       .stroke-panel { gap: 1rem; }
@@ -275,15 +280,15 @@
   <header class="masthead">
     <p>일본어 공부</p>
     <div class="masthead-controls">
-      <p id="level" class="level number"></p>
+      <p class="level number">JLPT N5</p>
       <button id="sound-toggle" class="button compact" type="button" aria-pressed="true">효과음 <span id="sound-state" class="sound-state" aria-hidden="true">켜짐</span></button>
     </div>
   </header>
 
   <main>
     <div class="section-heading">
-      <h1>한자 복습</h1>
-      <p class="count number" aria-label="카드 1장 중 1번째">1 / 1</p>
+      <h1>단어 복습</h1>
+      <p id="card-count" class="count number"></p>
     </div>
 
     <section class="panel review" aria-label="복습 카드" data-state="prompt">
@@ -338,35 +343,13 @@
       <p id="stroke-status" class="sr-only" role="status"></p>
     </section>
 
-    <p id="audio-credit" class="audio-credit" hidden>발음 녹음 <a href="https://commons.wikimedia.org/wiki/File:LL-Q5287_(jpn)-Fukujinzuke-%E9%A3%9F%E3%81%B9%E3%82%8B.wav">Fukujinzuke · Lingua Libre</a> · <a href="https://creativecommons.org/licenses/by/4.0/">CC BY 4.0</a></p>
+    <p id="audio-credit" class="audio-credit" hidden>발음 녹음 <a id="audio-source"></a> · <a id="audio-license"></a></p>
     <audio id="pronunciation-audio" preload="none"></audio>
     <audio id="card-tap" preload="auto" src="./card-tap.wav"></audio>
   </main>
 
+  <script src="./cards.js"></script>
   <script>
-    const card = {
-      character: '食',
-      level: 'JLPT N5',
-      meaning: '먹다, 음식',
-      on: 'ショク',
-      kun: 'た(べる)',
-      image: { src: './card-food.jpg', alt: '주먹밥을 한입 먹고 웃는 흑발 캐릭터' },
-      pronunciation: './taberu.wav',
-      example: { word: '食べる', reading: 'たべる', hangul: '타베루', meaning: '먹다' },
-      // Hand-drawn paths in Japanese writing order.
-      strokes: [
-        'M54 14 C50 25 31 42 15 49',
-        'M54 17 C64 28 82 41 96 47',
-        'M51 34 Q56 37 59 42',
-        'M39 50 Q53 48 71 46 Q74 46 73 50 L70 70',
-        'M39 59 L71 56',
-        'M39 70 L70 67',
-        'M39 50 Q39 73 38 92 Q47 88 55 83',
-        'M76 71 Q71 77 64 81',
-        'M53 73 Q64 85 89 94',
-      ],
-    };
-
     const options = [
       { label: '다시', amount: 1, unit: '분' },
       { label: '어려움', amount: 1, unit: '일' },
@@ -379,8 +362,10 @@
     const cardInfo = byId('card-info');
     const glyph = byId('glyph');
     const hangulReading = byId('hangul-reading');
+    const cardCount = byId('card-count');
     const answer = byId('answer');
     const artwork = byId('card-art');
+    const answerImage = byId('answer-image');
     const result = byId('result');
     const reveal = byId('reveal');
     const answerActions = byId('answer-actions');
@@ -394,18 +379,12 @@
     const effect = byId('card-tap');
     const soundToggle = byId('sound-toggle');
     const soundKey = 'japanese-study:effects';
-    const key = `japanese-study:due:${card.character}`;
+    const savedDates = new Map();
     const dateFormat = new Intl.DateTimeFormat('ko-KR', { dateStyle: 'medium', timeStyle: 'short' });
+    let card;
     let reviewTimer;
     let soundEnabled = true;
 
-    byId('level').textContent = card.level;
-    glyph.textContent = card.character;
-    hangulReading.textContent = card.example.hangul;
-    byId('grid-title').textContent = `${card.character} 획순`;
-    byId('answer-image').src = card.image.src;
-    byId('answer-image').alt = card.image.alt;
-    pronunciation.src = card.pronunciation;
     effect.volume = 0.32;
 
     function setSoundEnabled(enabled) {
@@ -430,7 +409,7 @@
 
     function showPronunciationState(playing) {
       pronunciationButton.textContent = playing ? '정지' : '발음';
-      pronunciationButton.setAttribute('aria-label', `${card.example.word} 발음${playing ? ' 정지' : ''}`);
+      pronunciationButton.setAttribute('aria-label', `${card.pronunciation.word ?? card.character} 발음${playing ? ' 정지' : ''}`);
     }
 
     pronunciation.addEventListener('playing', () => showPronunciationState(true));
@@ -463,18 +442,56 @@
       byId('answer-details').append(name, text);
     }
 
-    answerRow('뜻', card.meaning);
-    answerRow('음독', card.on, true);
-    answerRow('훈독', card.kun, true);
-    answerRow('예시', `${card.example.word} (${card.example.reading})`, true, card.example.meaning);
+    function openCard(nextCard, focus = true) {
+      card = nextCard;
+      const position = cards.indexOf(card) + 1;
+      cardCount.textContent = `${position} / ${cards.length}`;
+      cardCount.setAttribute('aria-label', `카드 ${cards.length}장 중 ${position}번째`);
+      glyph.textContent = card.character;
+      glyph.classList.toggle('word-glyph', card.character.length > 1);
+      hangulReading.textContent = card.hangul;
+      review.dataset.illustrated = String(Boolean(card.image));
+      if (card.image) {
+        answerImage.src = card.image.src;
+        answerImage.alt = card.image.alt;
+      } else {
+        answerImage.removeAttribute('src');
+        answerImage.alt = '';
+      }
+
+      pronunciation.pause();
+      pronunciation.src = card.pronunciation.src;
+      showPronunciationState(false);
+      audioStatus.textContent = '';
+      const source = byId('audio-source');
+      source.href = card.pronunciation.source;
+      source.textContent = `${card.pronunciation.speaker} · Lingua Libre`;
+      const license = byId('audio-license');
+      license.href = card.pronunciation.licenseUrl;
+      license.textContent = card.pronunciation.license;
+
+      byId('answer-details').replaceChildren();
+      if (card.reading) answerRow('읽기', card.reading, true);
+      answerRow('뜻', card.meaning);
+      if (card.on) answerRow('음독', card.on, true);
+      if (card.kun) answerRow('훈독', card.kun, true);
+      if (card.example) answerRow('예시', `${card.example.word} (${card.example.reading})`, true, card.example.meaning);
+
+      byId('grid-title').textContent = `${card.character} 획순`;
+      strokeToggle.hidden = !card.strokes;
+      loadStrokes(card.strokes ?? []);
+      showReview('prompt', focus);
+    }
 
     function showReview(state, focus = true) {
       clearTimeout(reviewTimer);
       const showAnswer = state === 'answer';
       review.dataset.state = state;
+      cardCount.hidden = state === 'result';
       cardInfo.hidden = state === 'result';
       hangulReading.hidden = !showAnswer;
-      answer.hidden = artwork.hidden = answerActions.hidden = audioCredit.hidden = !showAnswer;
+      answer.hidden = answerActions.hidden = audioCredit.hidden = !showAnswer;
+      artwork.hidden = !showAnswer || !card.image;
       reveal.hidden = state !== 'prompt';
       result.hidden = restart.hidden = state !== 'result';
       if (!showAnswer) {
@@ -484,7 +501,7 @@
       if (!focus) return;
 
       if (showAnswer) {
-        reviewStatus.textContent = `${card.meaning}, 음독 ${card.on}, 훈독 ${card.kun}`;
+        reviewStatus.textContent = `${card.hangul}, ${card.meaning}`;
         cardInfo.focus({ preventScroll: true });
       } else if (state === 'result') {
         reviewStatus.textContent = `복습 완료. 다음 복습은 ${byId('due').textContent}입니다.`;
@@ -492,6 +509,7 @@
       } else {
         reviewStatus.textContent = '';
         reveal.focus({ preventScroll: true });
+        review.scrollIntoView({ block: 'nearest' });
       }
     }
 
@@ -504,7 +522,7 @@
         return;
       }
 
-      showReview('prompt', document.activeElement === restart);
+      showNextDue(document.activeElement === restart);
       reviewStatus.textContent = '다시 볼 카드 1장';
     }
 
@@ -516,6 +534,16 @@
       checkDue();
     }
 
+    function showNextDue(focus = true) {
+      const now = Date.now();
+      const dueCard = cards.find((item) => (savedDates.get(item.character) ?? 0) <= now);
+      if (dueCard) {
+        openCard(dueCard, focus);
+      } else {
+        showDue(new Date(Math.min(...savedDates.values())), focus);
+      }
+    }
+
     function rate(option) {
       const date = new Date();
       if (option.unit === '분') {
@@ -524,9 +552,10 @@
         date.setDate(date.getDate() + option.amount);
       }
 
-      try { localStorage.setItem(key, date.toISOString()); } catch { /* Keep the current session usable. */ }
+      savedDates.set(card.character, date.getTime());
+      try { localStorage.setItem(`japanese-study:due:${card.character}`, date.toISOString()); } catch { /* Keep the current session usable. */ }
       playTap();
-      showDue(date);
+      showNextDue();
     }
 
     const ratingButtons = options.map((option, index) => {
@@ -550,7 +579,7 @@
       playTap();
       showReview('answer');
     });
-    restart.addEventListener('click', () => showReview('prompt'));
+    restart.addEventListener('click', () => openCard(card ?? cards[0]));
     document.addEventListener('visibilitychange', () => { if (!document.hidden) checkDue(); });
 
     document.addEventListener('keydown', (event) => {
@@ -575,22 +604,6 @@
 
     const svg = 'http://www.w3.org/2000/svg';
     const inkGroup = byId('stroke-ink');
-    const traceGroup = document.createElementNS(svg, 'g');
-    const traces = card.strokes.map((shape) => {
-      const sketch = document.createElementNS(svg, 'path');
-      const trace = document.createElementNS(svg, 'path');
-      sketch.setAttribute('d', shape);
-      sketch.setAttribute('class', 'sketch');
-      trace.setAttribute('d', shape);
-      trace.setAttribute('class', 'trace');
-      trace.setAttribute('pathLength', '100');
-      trace.setAttribute('stroke-dasharray', '100 100');
-      inkGroup.append(sketch);
-      traceGroup.append(trace);
-      return trace;
-    });
-    inkGroup.append(traceGroup);
-
     const strokeCount = byId('stroke-count');
     const strokeStatus = byId('stroke-status');
     const previous = byId('previous-stroke');
@@ -599,6 +612,7 @@
     const strokePanel = byId('stroke-panel');
     const strokeToggle = byId('stroke-toggle');
     const reducedMotion = matchMedia('(prefers-reduced-motion: reduce)');
+    let traces = [];
     let durations;
     let step = 0;
     let runTo = 0;
@@ -607,6 +621,26 @@
     let frame = 0;
     let lastTime = null;
     let playing = false;
+
+    function loadStrokes(strokes) {
+      inkGroup.replaceChildren();
+      durations = undefined;
+      const traceGroup = document.createElementNS(svg, 'g');
+      traces = strokes.map((shape) => {
+        const sketch = document.createElementNS(svg, 'path');
+        const trace = document.createElementNS(svg, 'path');
+        sketch.setAttribute('d', shape);
+        sketch.setAttribute('class', 'sketch');
+        trace.setAttribute('d', shape);
+        trace.setAttribute('class', 'trace');
+        trace.setAttribute('pathLength', '100');
+        trace.setAttribute('stroke-dasharray', '100 100');
+        inkGroup.append(sketch);
+        traceGroup.append(trace);
+        return trace;
+      });
+      inkGroup.append(traceGroup);
+    }
 
     function renderStrokes() {
       traces.forEach((trace, index) => {
@@ -706,13 +740,14 @@
       startPlayback(traces.length);
     });
 
-    renderStrokes();
-
     try {
-      const saved = localStorage.getItem(key);
-      const due = saved && new Date(saved);
-      if (due && due.getTime() > Date.now()) showDue(due, false);
+      for (const item of cards) {
+        const due = Date.parse(localStorage.getItem(`japanese-study:due:${item.character}`));
+        if (Number.isFinite(due)) savedDates.set(item.character, due);
+      }
     } catch { /* Storage can be unavailable in the browser. */ }
+
+    showNextDue(false);
   </script>
 </body>
 </html>
