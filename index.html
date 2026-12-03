@@ -121,10 +121,20 @@
       line-height: 1.08;
     }
 
-    .review[data-state="answer"] .glyph {
-      margin-bottom: 1.125rem;
-      font-size: clamp(4.625rem, 8vw, 7.5rem);
+    .character-line {
+      display: flex;
+      align-items: baseline;
+      gap: clamp(0.625rem, 1.7vw, 1.25rem);
     }
+
+    .hangul-reading {
+      color: var(--muted);
+      font-size: clamp(1.125rem, 2.3vw, 1.75rem);
+      font-weight: 650;
+    }
+
+    .review[data-state="answer"] .character-line { margin-bottom: 1.125rem; }
+    .review[data-state="answer"] .glyph { font-size: clamp(4.625rem, 8vw, 7.5rem); }
     .answer { font-size: clamp(1rem, 1.45vw, 1.375rem); line-height: 1.5; }
 
     .answer dl {
@@ -279,7 +289,10 @@
     <section class="panel review" aria-label="복습 카드" data-state="prompt">
       <div class="card-content">
         <div id="card-info" class="card-info" tabindex="-1">
-          <p id="glyph" class="glyph" lang="ja"></p>
+          <div class="character-line">
+            <p id="glyph" class="glyph" lang="ja"></p>
+            <span id="hangul-reading" class="hangul-reading" hidden></span>
+          </div>
           <div id="answer" class="answer" hidden>
             <dl id="answer-details"></dl>
             <div class="pronunciation-actions">
@@ -297,7 +310,7 @@
         </div>
       </div>
       <div class="review-actions">
-        <button id="reveal" class="button primary" type="button" aria-controls="answer card-art" aria-keyshortcuts="Space Enter">정답 보기</button>
+        <button id="reveal" class="button primary" type="button" aria-controls="hangul-reading answer card-art" aria-keyshortcuts="Space Enter">정답 보기</button>
         <div id="answer-actions" class="answer-actions" hidden>
           <div id="ratings" class="ratings" role="group" aria-label="복습 평가"></div>
           <button id="stroke-toggle" class="button stroke-toggle" type="button" aria-controls="stroke-panel" aria-expanded="false">획순</button>
@@ -339,7 +352,7 @@
       kun: 'た(べる)',
       image: { src: './card-food.jpg', alt: '주먹밥을 한입 먹고 웃는 흑발 캐릭터' },
       pronunciation: './taberu.wav',
-      example: { word: '食べる', reading: 'たべる', meaning: '먹다' },
+      example: { word: '食べる', reading: 'たべる', hangul: '타베루', meaning: '먹다' },
       // Hand-drawn paths in Japanese writing order.
       strokes: [
         'M54 14 C50 25 31 42 15 49',
@@ -365,6 +378,7 @@
     const review = document.querySelector('.review');
     const cardInfo = byId('card-info');
     const glyph = byId('glyph');
+    const hangulReading = byId('hangul-reading');
     const answer = byId('answer');
     const artwork = byId('card-art');
     const result = byId('result');
@@ -387,6 +401,7 @@
 
     byId('level').textContent = card.level;
     glyph.textContent = card.character;
+    hangulReading.textContent = card.example.hangul;
     byId('grid-title').textContent = `${card.character} 획순`;
     byId('answer-image').src = card.image.src;
     byId('answer-image').alt = card.image.alt;
@@ -458,6 +473,7 @@
       const showAnswer = state === 'answer';
       review.dataset.state = state;
       cardInfo.hidden = state === 'result';
+      hangulReading.hidden = !showAnswer;
       answer.hidden = artwork.hidden = answerActions.hidden = audioCredit.hidden = !showAnswer;
       reveal.hidden = state !== 'prompt';
       result.hidden = restart.hidden = state !== 'result';
